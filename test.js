@@ -131,3 +131,12 @@ test('encode rejects a data buffer smaller than the dimensions', (t) => {
     /data buffer too small/
   )
 })
+
+test('encode accepts pixel data in a wider typed array', (t) => {
+  const data = Uint8Array.from({ length: 2 * 2 * 4 }, (_, i) => i * 16)
+
+  t.alike(
+    bmp.encode({ width: 2, height: 2, data: new Uint32Array(data.buffer) }),
+    bmp.encode({ width: 2, height: 2, data })
+  )
+})

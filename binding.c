@@ -29,6 +29,30 @@ typedef struct __attribute__((packed)) {
   uint32_t colors_important; // Important colors (0 = all)
 } bmp_dib_header_t;
 
+static inline size_t
+bare_bmp__typedarray_element_size(js_typedarray_type_t type) {
+  switch (type) {
+  case js_int8array:
+  case js_uint8array:
+  case js_uint8clampedarray:
+    return 1;
+  case js_int16array:
+  case js_uint16array:
+  case js_float16array:
+    return 2;
+  case js_int32array:
+  case js_uint32array:
+  case js_float32array:
+    return 4;
+  case js_float64array:
+  case js_bigint64array:
+  case js_biguint64array:
+    return 8;
+  }
+
+  return 0;
+}
+
 static void
 bare_bmp__on_finalize(js_env_t *env, void *data, void *finalize_hint) {
   free(data);
@@ -225,10 +249,13 @@ bare_bmp_encode(js_env_t *env, js_callback_info_t *info) {
   js_value_t *data_val;
   err = js_get_named_property(env, rgba_obj, "data", &data_val);
   assert(err == 0);
+  js_typedarray_type_t rgba_type;
   uint8_t *rgba_data;
   size_t rgba_len;
-  err = js_get_typedarray_info(env, data_val, NULL, (void **) &rgba_data, &rgba_len, NULL, NULL);
+  err = js_get_typedarray_info(env, data_val, &rgba_type, (void **) &rgba_data, &rgba_len, NULL, NULL);
   assert(err == 0);
+
+  rgba_len *= bare_bmp__typedarray_element_size(rgba_type);
 
   // Validate dimensions
   if (width <= 0 || height <= 0) {
